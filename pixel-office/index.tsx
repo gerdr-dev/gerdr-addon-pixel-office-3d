@@ -30,6 +30,16 @@ export default defineAddon({
         </div>
       );
     }
-    g.slot("panel", Block, { title: tx("像素办公室（在浏览器里打开）", "Pixel Office (opens in your browser)"), open: "click", click: () => (open(), false) });
+    // The rail button only when the "rail" setting is on (off by default: a toy shouldn't take a place on everyone's rail).
+    // Gerdr has no "a setting changed" event and a change doesn't reload the add-on, so look once a second
+    let off: (() => void) | null = null;
+    const sync = () => {
+      const on = !!g.settings.get<boolean>("rail");
+      if (on && !off) off = g.slot("panel", Block, { title: tx("像素办公室（在浏览器里打开）", "Pixel Office (opens in your browser)"), open: "click", click: () => (open(), false) });
+      else if (!on && off) { off(); off = null; }
+    };
+    sync();
+    const t = setInterval(sync, 1000);
+    return () => { clearInterval(t); if (off) off(); };
   },
 });
