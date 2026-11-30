@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>Pixel Office · 像素办公室</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="./icon.png">
+<style>html, body { margin: 0; height: 100%; background: #06080f; overflow: hidden; } #app { position: absolute; inset: 0; }</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { mountOffice } from "./pixel-office.min.js";
+const office = mountOffice(document.getElementById("app"));
+document.addEventListener("visibilitychange", () => office.setActive(!document.hidden));
+</script>
+</body></html>

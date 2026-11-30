@@ -1,0 +1,22 @@
+{
+  "name": "Pixel Office 3D",
+  "version": "1.0.0",
+  "description": "Your Superagent board as a 3D pixel office, opened in your own browser: each task is a worker at a desk, the secretary carries the mail in from the courier, a taxi brings new hires and takes the finished ones home.",
+  "icon": "icon.png",
+  "screenshots": ["screenshot.jpg"],
+  "service": { "command": "node", "args": ["service.mjs"] },
+  "settings": [
+    { "key": "open", "title": "Office", "type": "link", "label": "Open in browser", "description": "Also the button on the rail. Only this computer can open it (127.0.0.1)." },
+    { "key": "port", "title": "Port", "type": "number", "default": 7880, "min": 1024, "max": 65535, "description": "The local port it serves on; the next free one when it is taken." }
+  ],
+  "i18n": {
+    "zh": {
+      "name": "像素办公室 3D",
+      "description": "把 Superagent 任务面板画成一栋三层的像素小楼，在你自己的浏览器里看：一个任务一个员工，秘书从快递员那儿拿信送到员工手边，新任务的员工坐出租车来，做完的打车走。",
+      "settings": {
+        "open": { "title": "办公室", "label": "在浏览器里打开", "description": "侧边栏的按钮也是打开它。只有这台电脑能打开（127.0.0.1）。" },
+        "port": { "title": "端口", "description": "在本机哪个端口上开；被占用时自动往后找一个空的。" }
+      }
+    }
+  }
+}
