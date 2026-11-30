@@ -14,6 +14,19 @@ export default defineAddon({
       if (u) window.open(u, "_blank", "noopener");
       else g.notify(tx("像素办公室还没起来：设置 → 扩展里看看它的状态", "Pixel Office isn't up yet: see its status in Settings → Add-ons"), { level: "error" });
     };
+    // 额度（办公室里画成电表和咖啡豆）：后台服务读不到，这一半每 3 分钟读一次 Claude Code 的 5 小时 / 本周额度发给它；服务（重）启动时也补发一次
+    const sendUsage = async () => {
+      try {
+        const list = await g.usage();
+        const a = list.find((x) => x.agent === "claude" && x.data) || list.find((x) => x.data);
+        const lim = (k: string) => { const l = a?.data?.limits.find((x) => x.kind === k); return l ? { p: l.percent / 100, resetsAt: l.resetsAt || 0 } : null; };
+        const week = lim("weekly_all") || (a?.data?.limits.find((x) => x.windowMins === 10080) ? { p: a!.data!.limits.find((x) => x.windowMins === 10080)!.percent / 100, resetsAt: 0 } : null);
+        await g.service.send({ usage: a ? { h5: lim("session"), week, at: a.at || Date.now(), name: a.name } : null });
+      } catch {}
+    };
+    const usageT = setInterval(sendUsage, 3 * 60 * 1000);
+    const offStatus = g.service.on("status", (st: any) => { if (st?.state === "running") setTimeout(sendUsage, 1500); });
+    setTimeout(sendUsage, 2000);
     g.command({ id: "pixel-office.open", title: tx("打开像素办公室", "Open Pixel Office"), run: open });
 
     // What a tap on a phone shows (a click on the computer opens the browser instead): 127.0.0.1 is the computer's
@@ -41,6 +54,6 @@ export default defineAddon({
     sync();
     const unwatch = g.settings.onChange?.(sync);
     const t = unwatch ? null : setInterval(sync, 1000);
-    return () => { unwatch?.(); if (t) clearInterval(t); if (off) off(); };
+    return () => { unwatch?.(); if (t) clearInterval(t); if (off) off(); clearInterval(usageT); offStatus?.(); };
   },
 });

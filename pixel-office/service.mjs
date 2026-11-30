@@ -91,11 +91,14 @@ function liveOf(t, sess) {
 }
 
 const num = (id) => (/^\D?\d+$/.test(id) ? +id.replace(/^\D/, "") : 0);
+// 额度（Claude Code 的 5 小时 / 本周）：只有 Gerdr 界面那一半读得到（g.usage），插件的 index.tsx 每 3 分钟发过来一次
+//   { h5: { p, resetsAt }, week: { p, resetsAt }, at }；开发模式（--dev）里没有，办公室按“额度还多”画
+let USAGE = null;
 async function state(office) {
   const offs = await offices();
   const o = offs.find((x) => x.id === office) || offs[0];
   const list = offs.map((x) => ({ id: x.id, name: x.name }));
-  if (!o) return { tasks: [], mail: [], secy: { asks: [] }, at: Date.now(), gpu: await gpu(), office, offices: [] };
+  if (!o) return { tasks: [], mail: [], secy: { asks: [] }, at: Date.now(), gpu: await gpu(), usage: USAGE, office, offices: [] };
   const sess = await sessions(o.id);
   const tasks = [];
   let mail = [];
@@ -130,7 +133,7 @@ async function state(office) {
   const via = new Set(mail.filter((m) => m.id.startsWith("c:")).flatMap((m) => m.tasks || []));
   mail = mail.filter((m) => !(m.id.startsWith("o:") && via.has((m.tasks || [])[0]))).sort((a, b) => a.at - b.at).slice(-200);
   tasks.sort((a, b) => num(a.id) - num(b.id));
-  return { tasks, mail, secy, at: Date.now(), gpu: await gpu(), office: o.id, offices: list };
+  return { tasks, mail, secy, at: Date.now(), gpu: await gpu(), usage: USAGE, office: o.id, offices: list };
 }
 
 // ---- 显卡占用（Mac）：total = 驱动报的 Device Utilization %；top = 两次之间每个程序占了多少（GPU 客户端的 accumulatedGPUTime 增量，按 .app 合并）----
@@ -268,6 +271,7 @@ if (DEV) {
   rl.on("line", (line) => {
     let m;
     try { m = JSON.parse(line); } catch { return; }
+    if (m.type === "message" && m.data && m.data.usage !== undefined) { USAGE = m.data.usage; return; }
     if (m.type === "settings") { clearTimeout(fallback); start(Math.max(1024, Math.min(65535, +(m.settings && m.settings.port) || DEFAULT_PORT))); }
   });
   // stdin 关了 = 要停：关掉服务，3 秒内退出
