@@ -31,7 +31,7 @@ export default defineAddon({
       );
     }
     // The rail button only when the "rail" setting is on (off by default: a toy shouldn't take a place on everyone's rail).
-    // Gerdr has no "a setting changed" event and a change doesn't reload the add-on, so look once a second
+    // A settings change doesn't reload the add-on: follow it with g.settings.onChange, or on older Gerdr look once a second
     let off: (() => void) | null = null;
     const sync = () => {
       const on = !!g.settings.get<boolean>("rail");
@@ -39,7 +39,8 @@ export default defineAddon({
       else if (!on && off) { off(); off = null; }
     };
     sync();
-    const t = setInterval(sync, 1000);
-    return () => { clearInterval(t); if (off) off(); };
+    const unwatch = g.settings.onChange?.(sync);
+    const t = unwatch ? null : setInterval(sync, 1000);
+    return () => { unwatch?.(); if (t) clearInterval(t); if (off) off(); };
   },
 });
