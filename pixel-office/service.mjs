@@ -12,7 +12,7 @@
 //   Gerdr 插件（addon.json 的 service）：stdin 收 hello / settings（端口），stdout 报状态和地址（设置页「打开」按钮、侧边栏按钮用）；
 //     stdin 关了就退出。
 //   开发：node office/addon/service.mjs --dev [端口，默认 8779]：页面直接用 office/ 的源码，/engine/… 指到仓库根目录的 engine/，
-//     改了代码刷新就能看到。
+//     改了代码刷新就能看到；2D 版在 /2d/office2d/（/2d/… 指到仓库根目录）。
 // 只用 Node 自带的模块（插件商店里带服务的插件都这样跑：command 是 node）。
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -224,6 +224,8 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, JSON.stringify(st), "application/json; charset=utf-8", { "Cache-Control": "no-store" });
     }
     if (ENGINE && u.pathname.startsWith("/engine/")) return file(res, ENGINE, u.pathname.slice("/engine/".length));
+    // 开发：2D 版（office2d/，用到 office/ 的 people.js、data.js 和 home2d/ 的 px.js）挂在 /2d/ 底下，指到仓库根目录：/2d/office2d/
+    if (DEV && u.pathname.startsWith("/2d/")) { const rel = decodeURIComponent(u.pathname.slice("/2d/".length)); return file(res, path.resolve(HERE, "../.."), rel.endsWith("/") ? rel + "index.html" : rel); }
     return file(res, WWW, u.pathname === "/" ? "index.html" : decodeURIComponent(u.pathname.slice(1)));
   } catch (e) {
     log("request failed:", e && e.stack || e);
