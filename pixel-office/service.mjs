@@ -233,6 +233,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// 设置页里显示的状态跟着 Gerdr 的语言（hello 里的 lang）；没收到 hello（本地开发）按中文
+let zh = true;
+const tx = (cn, en) => (zh ? cn : en);
+
 // 端口被占了就往后找一个（最多 20 个），找到的报给 Gerdr
 function listen(want) {
   return new Promise((resolve) => {
@@ -240,13 +244,13 @@ function listen(want) {
     const tryOne = () => {
       server.once("error", (e) => {
         if (e.code === "EADDRINUSE" && p < want + 20) { p++; tryOne(); }
-        else { log("listen failed:", e.message); say({ type: "status", text: `端口 ${want} 起不来：${e.message}` }); resolve(0); }
+        else { log("listen failed:", e.message); say({ type: "status", text: tx(`端口 ${want} 起不来：${e.message}`, `Port ${want} won't open: ${e.message}`) }); resolve(0); }
       });
       server.listen(p, "127.0.0.1", () => {
         server.removeAllListeners("error");
         port = p;
         const url = `http://127.0.0.1:${p}/`;
-        say({ type: "status", text: p === want ? url : `${url}（${want} 被占用）`, links: { open: url } });
+        say({ type: "status", text: p === want ? url : tx(`${url}（${want} 被占用）`, `${url} (${want} is taken)`), links: { open: url } });
         if (DEV) console.log("Superagent 办公室：" + url);
         resolve(p);
       });
@@ -273,6 +277,7 @@ if (DEV) {
   rl.on("line", (line) => {
     let m;
     try { m = JSON.parse(line); } catch { return; }
+    if (m.type === "hello" && m.lang) { zh = m.lang === "zh"; return; }
     if (m.type === "message" && m.data && m.data.usage !== undefined) { USAGE = m.data.usage; return; }
     if (m.type === "settings") { clearTimeout(fallback); start(Math.max(1024, Math.min(65535, +(m.settings && m.settings.port) || DEFAULT_PORT))); }
   });
